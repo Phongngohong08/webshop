@@ -29,7 +29,8 @@ let isDynatraceInitialized = false;
 
 /**
  * Khởi tạo wrapper Dynatrace với tên miniapp lấy từ cấu hình app.
- * Gọi MỘT lần sau khi app mount (sau khi __ENV_CONFIG_GLOBAL__ đã được set trong index.tsx).
+ * Gọi MỘT lần, càng sớm càng tốt: trong index.tsx ngay sau khi set __ENV_CONFIG_GLOBAL__,
+ * TRƯỚC render, để cả action tải trang đầu tiên cũng có mini_app.
  * Chuỗi ưu tiên: tham số truyền vào -> window.__ENV_CONFIG_GLOBAL__.name
  * -> REACT_APP_NAME (fallback, khớp MINI_APP_NAME cũ).
  * Trả về tên app đã resolve.
@@ -42,9 +43,15 @@ export function initDynatrace(appName?: string): string {
             (window as any).__ENV_CONFIG_GLOBAL__?.name ||
             import.meta.env.VITE_APP_NAME ||
             MINI_APP_NAME;
-        // Gắn tên app vào visit properties nếu dtrum đã tải và hỗ trợ (best-effort)
+        // Gắn mini_app vào MỌI action từ đây trở đi: cả action Dynatrace tự bắt
+        // (tải trang, gọi API, click) chứ không chỉ custom action của trackStep/rumAction.
+        // (dtrum không có hàm addVisitProperties nên dòng cũ không làm gì.)
         try {
-            (window as any).dtrum?.addVisitProperties?.({mini_app: getMiniAppName()});
+            (window as any).dtrum?.addEnterActionListener?.((actionId: number) => {
+                try {
+                    (window as any).dtrum.addActionProperties(actionId, null, null, { mini_app: getMiniAppName() });
+                } catch { /* không làm hỏng app */ }
+            });
         } catch { /* không làm hỏng app */ }
     }
     return _miniAppName;
@@ -75,7 +82,7 @@ export async function rumAction<T>(
     task: (props: (p: RumProps) => void) => Promise<T>,
 ): Promise<T> {
     const d = (window as any).dtrum;
-    if (!d) return undefined as T;
+    // Không return sớm khi thiếu dtrum: phải luôn chạy task, nếu không API (vd đặt hàng) bị bỏ qua.
     const id = d?.enterAction(name, 'Custom'); // mở TRƯỚC khi gọi API
     try {
         return await task((p) => d?.addActionProperties(id, p.n, undefined, { mini_app: getMiniAppName(), ...p.s }));
