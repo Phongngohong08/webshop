@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { getSession, onSessionChange, setSession } from '@/api/client';
 import { shopApi } from '@/api/shop';
 import type { TokenResponse, User } from '@/api/types';
+import { rumIdentify } from '@/utils/rum';
 
 interface AuthState {
   user: User | null;
@@ -17,6 +18,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setLocal] = useState<TokenResponse | null>(getSession());
 
   useEffect(() => onSessionChange(setLocal), []);
+
+  useEffect(() => {
+    if (session?.user) rumIdentify(session.user.id);
+  }, [session]);
 
   const value = useMemo<AuthState>(() => ({
     user: session?.user ?? null,

@@ -4,6 +4,17 @@ import { Spin } from 'antd';
 import { ShopLayout } from '@/shop/ShopLayout';
 import { HomePage } from '@/shop/HomePage';
 import { useAuth } from '@/store/auth';
+import { RumFunnelTracker, type FunnelStep } from '@/utils/rum';
+
+// Bước phễu: URL → tên custom action gửi lên Dynatrace
+const FUNNEL_STEPS: FunnelStep[] = [
+  [/^\/$/, 'F1 Trang chủ'],
+  [/^\/(san-pham|danh-muc\/[^/]+)\/?$/, 'F2 Danh sách sản phẩm'],
+  [/^\/san-pham\/[^/]+\/?$/, 'F3 Xem sản phẩm'],
+  [/^\/gio-hang\/?$/, 'F4 Giỏ hàng'],
+  [/^\/thanh-toan\/?$/, 'F5 Trang thanh toán'],
+  [/^\/dat-hang-thanh-cong\/[^/]+\/?$/, 'F7 Đặt hàng thành công'],
+];
 
 const ProductListPage = lazy(() => import('@/shop/ProductListPage'));
 const ProductPage = lazy(() => import('@/shop/ProductPage'));
@@ -47,6 +58,7 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <RumFunnelTracker steps={FUNNEL_STEPS} />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route element={<ShopLayout />}>

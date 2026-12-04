@@ -8,9 +8,11 @@ import 'dayjs/locale/vi';
 import { AuthProvider } from '@/store/auth';
 import { CartProvider } from '@/store/cart';
 import { AppRouter } from '@/router';
+import { initDynatrace } from '@/utils/rum';
 import './styles.css';
 
 dayjs.locale('vi');
+initDynatrace();
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
